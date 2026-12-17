@@ -6,7 +6,7 @@ from frappe.installer import update_site_config
 
 from ngs_erp.access import SUPER_ADMIN_ROLE
 from ngs_erp.enforcement import (
-    clear_cache, entitlement_apps, get_blocked_modules, is_locked, site_organisation, sync_module_profile,
+    clear_cache, entitlement_apps, get_blocked_modules, is_locked, site_organisation,
 )
 
 
@@ -38,7 +38,7 @@ def lock() -> list[str]:
     frappe.local.conf.ngs_blocked_modules = blocked
     frappe.local.conf.ngs_entitlements_locked = 1
     frappe.db.delete("Has Role", {"role": SUPER_ADMIN_ROLE, "parenttype": "User"})
-    sync_module_profile()
+    clear_cache()
     frappe.db.commit()
     frappe.clear_cache()
     return blocked

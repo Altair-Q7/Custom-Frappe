@@ -1,6 +1,9 @@
 :root {
     --ngs-navy: #0b2744;
-    --ngs-navy-deep: color-mix(in srgb, var(--ngs-navy) 70%, #000);
+    --ngs-sidebar-shade: #000;
+    --ngs-sidebar-ink: #fff;
+    --ngs-on-primary: #fff;
+    --ngs-navy-deep: color-mix(in srgb, var(--ngs-navy) 80%, var(--ngs-sidebar-shade));
     --ngs-blue: #0b68e4;
     --ngs-blue-bright: color-mix(in srgb, var(--ngs-blue) 75%, #fff);
     --ngs-ink: #0d2039;
@@ -169,7 +172,7 @@
     text-align: start;
 }
 .ngs-nav-item:hover { background: #ffffff16; color: #fff; }
-.ngs-nav-item.is-current { background: var(--ngs-blue); color: #fff; }
+.ngs-nav-item.is-current { background: var(--ngs-blue); color: var(--ngs-on-primary); }
 .ngs-main { min-width: 0; }
 .ngs-content { padding: clamp(15px, 2.4vw, 34px); }
 .ngs-toolbar {
@@ -356,7 +359,7 @@
 }
 .ngs-text-button svg, .ngs-metric-link svg { height: 14px; width: 14px; }
 .ngs-tab { color: var(--ngs-muted); }
-.ngs-tab.is-current { background: var(--ngs-blue); color: #fff; }
+.ngs-tab.is-current { background: var(--ngs-blue); color: var(--ngs-on-primary); }
 .ngs-chart {
     display: flex;
     gap: clamp(4px, 1.4vw, 14px);
@@ -484,3 +487,23 @@
     .ngs-tick { font-size: 8px; }
     .ngs-menu-items { left: 0; right: auto; }
 }
+
+.ngs-primary, .ngs-primary:hover, .page-head .btn-primary { color: var(--ngs-on-primary); }
+.ngs-sidebar, .ngs-brand, .ngs-nav-item:hover { color: var(--ngs-sidebar-ink); }
+.ngs-brand-copy small, .ngs-nav-heading {
+    color: color-mix(in srgb, var(--ngs-sidebar-ink) 80%, var(--ngs-navy));
+}
+.ngs-theme-preview {
+    display: grid;
+    grid-template-columns: minmax(110px, 1fr) minmax(140px, 2fr);
+    border: 1px solid var(--ngs-line);
+    border-radius: 12px;
+    overflow: hidden;
+    min-height: 100px;
+}
+.ngs-theme-preview-side, .ngs-theme-preview-main { padding: 15px; }
+.ngs-theme-preview-side { background: var(--ngs-navy); }
+.ngs-theme-preview-side strong { display: block; padding: 4px; border-radius: 5px; background: white; color: #0b2744; }
+.ngs-theme-preview-side img { display: block; width: 60px; height: 30px; object-fit: contain; margin-bottom: 6px; background: white; border-radius: 4px; }
+.ngs-theme-preview-main { background: var(--ngs-canvas); }
+.ngs-theme-preview-action { display: inline-block; background: var(--ngs-blue); color: var(--ngs-on-primary); border-radius: 8px; padding: 6px 10px; }

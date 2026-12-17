@@ -7,6 +7,10 @@ project on the machine.
 
 ## Create the local site
 
+For an existing installation that uses the original `ngs_erp_*` volumes,
+add `NGS_DATA_PREFIX=ngs_erp` to its existing `.env` before upgrading.
+Keep its database password and back up the site before running the migration.
+
 From this directory, run:
 
 ```bash
@@ -41,12 +45,12 @@ Its modules appear in NGS Home → Module Management.
 ## Operate the local stack
 
 ```bash
-docker compose --project-name ngs-erp -f compose.yaml ps
-docker compose --project-name ngs-erp -f compose.yaml stop
-docker compose --project-name ngs-erp -f compose.yaml up -d
+docker compose ps
+docker compose stop
+docker compose up -d
 ```
 
 After changing the app source, rerun the bootstrap command. It rebuilds the
-image, restarts the services and migrates the site. Preserve the
-`ngs_erp_sites`, `ngs_erp_db`, and `ngs_erp_redis_queue` volumes and the
-local database credentials.
+image, restarts the services and migrates the site. Volume names follow the
+Compose project unless `NGS_DATA_PREFIX` is set. Keep the chosen prefix and
+database credentials with the site.

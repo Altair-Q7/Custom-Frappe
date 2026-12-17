@@ -34,7 +34,7 @@ class NGSOrganisation(Document):
     def validate_module_entitlements(self, previous):
         installed = installed_module_keys()
         previous_rows = {
-            row.module_key: row.name
+            row.module_key: row
             for row in (previous.module_entitlements if previous else ())
         }
         seen = set()
@@ -45,10 +45,11 @@ class NGSOrganisation(Document):
             seen.add(module)
 
             if module in previous_rows:
-                if row.name != previous_rows[module]:
+                old_row = previous_rows[module]
+                if row.name != old_row.name:
                     frappe.throw(_("An existing entitlement row cannot be replaced."))
-                if module not in installed and row.enabled:
-                    frappe.throw(_("A module that is not switchable cannot be enabled."))
+                if module not in installed and row.enabled != old_row.enabled:
+                    frappe.throw(_("An archived entitlement cannot be changed."))
             elif module not in installed:
                 frappe.throw(_("Select a switchable module of an installed app."))
             elif row.name and frappe.db.exists(row.doctype, row.name):
@@ -61,10 +62,10 @@ class NGSOrganisation(Document):
             self.append("module_entitlements", {"module_key": module, "enabled": 0})
 
     def on_update(self):
-        from ngs_erp.enforcement import site_organisation, sync_module_profile
+        from ngs_erp.enforcement import clear_cache, site_organisation
 
         if self.name == site_organisation():
-            sync_module_profile()
+            clear_cache()
 
     def validate_share(self, docshare):
         frappe.throw(_("Organisation administration records cannot be shared."), frappe.PermissionError)

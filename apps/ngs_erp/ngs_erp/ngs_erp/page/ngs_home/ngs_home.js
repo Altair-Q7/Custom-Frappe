@@ -185,6 +185,7 @@ class NgsDesk {
         item(__("Home"), "home", "home");
         nav.append(ngsElement("span", "ngs-nav-heading", __("Operations")));
         for (const module of this.shell.modules) {
+            if (this.shell.settings.hidden.includes(module.key)) continue;
             if (module.key === "Accounting") {
                 item(module.name, module.icon, "accounting");
             } else {
@@ -455,16 +456,11 @@ class NgsDesk {
     modules(parent) {
         if (!this.shell.can_manage) return;
         const state = this.shell.entitlements;
-        const description = __("Choose which modules this client can use. Disabled modules are hidden and blocked for every user except Administrator. Core modules (Accounting, Stock, Selling, Buying) are always included.");
         if (!state.organisation) {
-            this.heading(parent, __("Module Management"), description);
-            const panel = this.panel(__("No client organisation"),
-                __("Set the Site Organisation in NGS Desk Settings. Until then every module is available, as on the NGS demo site."));
-            panel.append(ngsButton(__("Open NGS Desk Settings"), () => frappe.set_route("Form", "NGS Desk Settings"),
-                "settings", "ngs-button"));
-            parent.append(panel);
+            this.navigationSettings(parent);
             return;
         }
+        const description = __("Manage optional modules for this site. ERPNext roles handle business permissions.");
         const inputs = new Map();
         const controls = state.locked ? null : this.settingsForm("save_entitlements",
             () => ({modules: Object.fromEntries([...inputs].map(([key, input]) => [key, input.checked]))}),
@@ -492,6 +488,38 @@ class NgsDesk {
         }
         if (!state.modules.length) parent.append(this.panel(__("No switchable modules"),
             __("Save the organisation once to list its modules.")));
+        parent.append(grid);
+    }
+
+    navigationSettings(parent) {
+        const inputs = new Map();
+        const controls = this.settingsForm("save_navigation", () => {
+            const hidden = new Set(this.shell.settings.hidden);
+            for (const [key, input] of inputs) {
+                if (input.checked) hidden.delete(key);
+                else hidden.add(key);
+            }
+            return {hidden: [...hidden]};
+        }, result => { this.shell.settings = result; });
+        this.heading(parent, __("Module Management"),
+            __("Choose the modules shown in NGS navigation. Use ERPNext roles to control record access."), controls);
+        const grid = ngsElement("div", "ngs-module-grid");
+        for (const module of this.shell.modules) {
+            const card = ngsElement("article", "ngs-panel ngs-module-card");
+            const input = this.toggle(__("Show {0} in navigation", [module.name]),
+                !this.shell.settings.hidden.includes(module.key));
+            inputs.set(module.key, input);
+            const head = ngsElement("div", "ngs-module-head");
+            head.append(ngsIcon(module.icon, "ngs-badge blue"), ngsElement("h2", "", module.name));
+            const footer = ngsElement("div", "ngs-module-footer");
+            const label = () => input.checked ? __("Shown") : __("Hidden");
+            const badge = ngsElement("span", "ngs-pill", label());
+            input.onchange = () => { badge.textContent = label(); };
+            footer.append(badge, input);
+            card.append(head, footer, ngsButton(__("Open Workspace"), () => this.moduleRoute(module),
+                "arrow-up-right", "ngs-text-button"));
+            grid.append(card);
+        }
         parent.append(grid);
     }
 

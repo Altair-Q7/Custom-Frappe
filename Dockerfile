@@ -1,22 +1,29 @@
-# syntax=docker/dockerfile:1
 ARG ERPNEXT_VERSION=v16.50.0
-FROM frappe/erpnext:${ERPNEXT_VERSION}
+FROM frappe/erpnext:${ERPNEXT_VERSION} AS select_apps
 
-# Space-separated NGS custom module apps from apps/ to include in this image.
-# ngs_erp is always included. A client image lists only the apps the client was given.
 ARG NGS_APPS=""
-
-RUN --mount=type=bind,source=apps,target=/tmp/ngs-apps \
-    --mount=type=bind,source=Assets,target=/tmp/ngs-assets \
-    set -eu; \
-    site_packages="$(env/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
+COPY --chown=frappe:root apps/ /tmp/ngs-source/
+COPY --chown=frappe:root ["Assets/Nexora Global Solutions Logo.png", "/tmp/ngs-logo.png"]
+RUN set -eu; \
+    mkdir -p /tmp/ngs-selected/apps /tmp/ngs-selected/assets/ngs_erp/images /tmp/ngs-selected/paths; \
     for app in ngs_erp ${NGS_APPS}; do \
-        if [ ! -f "/tmp/ngs-apps/$app/$app/hooks.py" ]; then echo "Unknown NGS app: $app" >&2; exit 1; fi; \
-        cp -r "/tmp/ngs-apps/$app" "apps/$app"; \
-        find "apps/$app" -name __pycache__ -prune -exec rm -rf {} +; \
-        echo "/home/frappe/frappe-bench/apps/$app" > "$site_packages/$app.pth"; \
-        if [ -d "apps/$app/$app/public" ]; then rm -rf "assets/$app"; cp -r "apps/$app/$app/public" "assets/$app"; fi; \
-        env/bin/python -c "import $app.hooks"; \
+        case "$app" in ngs_erp|ngs_*) ;; *) echo "Unexpected app name: $app" >&2; exit 1;; esac; \
+        case "$app" in *[!a-z0-9_]*) echo "Invalid app name: $app" >&2; exit 1;; esac; \
+        if [ ! -f "/tmp/ngs-source/$app/$app/hooks.py" ]; then echo "Unknown NGS app: $app" >&2; exit 1; fi; \
+        cp -r "/tmp/ngs-source/$app" /tmp/ngs-selected/apps/; \
+        printf '/home/frappe/frappe-bench/apps/%s\n' "$app" > "/tmp/ngs-selected/paths/$app.pth"; \
+        if [ -d "/tmp/ngs-source/$app/$app/public" ]; then \
+            mkdir -p "/tmp/ngs-selected/assets/$app"; \
+            cp -r "/tmp/ngs-source/$app/$app/public/." "/tmp/ngs-selected/assets/$app/"; \
+        fi; \
     done; \
-    mkdir -p assets/ngs_erp/images; \
-    cp "/tmp/ngs-assets/Nexora Global Solutions Logo.png" assets/ngs_erp/images/ngs-logo.png
+    cp /tmp/ngs-logo.png /tmp/ngs-selected/assets/ngs_erp/images/ngs-logo.png
+
+FROM frappe/erpnext:${ERPNEXT_VERSION}
+COPY --from=select_apps --chown=frappe:root /tmp/ngs-selected/apps/ /home/frappe/frappe-bench/apps/
+COPY --from=select_apps --chown=frappe:root /tmp/ngs-selected/assets/ /home/frappe/frappe-bench/assets/
+COPY --from=select_apps --chown=frappe:root /tmp/ngs-selected/paths/ /tmp/ngs-app-paths/
+RUN set -eu; \
+    site_packages="$(env/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"; \
+    cp /tmp/ngs-app-paths/*.pth "$site_packages/"; \
+    env/bin/python -c 'import ngs_erp.hooks'

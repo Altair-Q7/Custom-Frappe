@@ -1,7 +1,7 @@
 name: ngs-erp
 
 x-app: &app
-  image: ngs-erp-local:${ERPNEXT_VERSION:-v16.50.0}
+  image: ${NGS_IMAGE:-${COMPOSE_PROJECT_NAME}-local:${ERPNEXT_VERSION:-v16.50.0}}
   pull_policy: never
   platform: linux/amd64
   restart: unless-stopped
@@ -135,9 +135,9 @@ services:
 
 volumes:
   ngs_sites:
-    name: ngs_erp_sites
+    name: ${NGS_DATA_PREFIX:-${COMPOSE_PROJECT_NAME}}_sites
   ngs_db:
-    name: ngs_erp_db
+    name: ${NGS_DATA_PREFIX:-${COMPOSE_PROJECT_NAME}}_db
   ngs_redis_queue:
-    name: ngs_erp_redis_queue
+    name: ${NGS_DATA_PREFIX:-${COMPOSE_PROJECT_NAME}}_redis_queue
 

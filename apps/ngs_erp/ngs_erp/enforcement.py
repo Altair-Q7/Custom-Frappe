@@ -7,7 +7,7 @@ switchable modules are granted. Every other switchable module is blocked:
 * lists, link search and reports: the ``permission_query_conditions`` hook
   returns no rows,
 * direct API, form, report and page requests: ``guard_request`` refuses them,
-* navigation: the ``NGS Client Entitlements`` Module Profile hides them.
+* NGS navigation: the Desk omits blocked modules from its sidebar.
 
 The Administrator user bypasses Frappe's permission checks and is kept by NGS.
 After handover the blocked list is frozen in the site config.
@@ -21,8 +21,6 @@ from frappe import _
 
 from ngs_erp.policy import blocked_modules, entitlement_catalogue
 
-CACHE_KEY = "ngs_erp:blocked_modules"
-MODULE_PROFILE = "NGS Client Entitlements"
 # DocTypes whose records belong to the module named in their own `module` field.
 MODULE_FIELD_DOCTYPES = frozenset({
     "Report", "Page", "Workspace", "Dashboard", "Dashboard Chart", "Number Card",
@@ -104,13 +102,12 @@ def _compute_blocked() -> list[str]:
 def get_blocked_modules() -> frozenset[str]:
     if (cached := getattr(frappe.local, "ngs_blocked_modules", None)) is not None:
         return cached
-    blocked = frozenset(frappe.cache.get_value(CACHE_KEY, generator=_compute_blocked) or ())
+    blocked = frozenset(_compute_blocked())
     frappe.local.ngs_blocked_modules = blocked
     return blocked
 
 
 def clear_cache() -> None:
-    frappe.cache.delete_value(CACHE_KEY)
     frappe.local.ngs_blocked_modules = None
 
 
@@ -197,53 +194,3 @@ def guard_request() -> None:
     elif method in PAGE_METHODS and form.get("name"):
         if frappe.db.get_value("Page", form.name, "module") in get_blocked_modules():
             _deny(form.name)
-
-
-# Navigation hiding ------------------------------------------------------------
-
-def blocked_module_defs() -> list[str]:
-    blocked = get_blocked_modules()
-    return sorted(m for m in blocked if frappe.db.exists("Module Def", m))
-
-
-def apply_module_profile(user) -> None:
-    """Give every desk user, except Administrator, the entitlement profile."""
-    if user.name == "Administrator" or user.user_type != "System User":
-        return
-    if not frappe.db.exists("Module Profile", MODULE_PROFILE):
-        return
-    user.module_profile = MODULE_PROFILE
-    user.set("block_modules", [{"module": module} for module in blocked_module_defs()])
-
-
-def sync_module_profile() -> None:
-    """Mirror the blocked modules into the Module Profile and every desk user."""
-    clear_cache()
-    modules = blocked_module_defs()
-    # The profile is written directly: Module Profile.on_update locks the record
-    # and queues its own user update, which would refuse a second change made
-    # before the queue runs. The users are updated below instead.
-    if frappe.db.exists("Module Profile", MODULE_PROFILE):
-        profile = frappe.get_doc("Module Profile", MODULE_PROFILE)
-        if sorted(row.module for row in profile.block_modules) != modules:
-            profile.set("block_modules", [{"module": module} for module in modules])
-            profile.update_child_table("block_modules")
-    else:
-        profile = frappe.new_doc("Module Profile")
-        profile.name = profile.module_profile_name = MODULE_PROFILE
-        profile.set("block_modules", [{"module": module} for module in modules])
-        profile.db_insert()
-        for row in profile.block_modules:
-            row.db_insert()
-    profile.clear_cache()
-
-    users = frappe.get_all(
-        "User", filters={"user_type": "System User", "name": ("not in", ("Administrator", "Guest"))},
-        pluck="name",
-    )
-    for name in users:
-        user = frappe.get_doc("User", name)
-        current = sorted(row.module for row in user.block_modules)
-        if user.module_profile != MODULE_PROFILE or current != modules:
-            user.flags.ngs_entitlement_sync = True
-            user.save(ignore_permissions=True)
