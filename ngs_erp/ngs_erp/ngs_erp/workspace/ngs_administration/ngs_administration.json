@@ -1,0 +1,22 @@
+{
+  "doctype": "Workspace",
+  "name": "NGS Administration",
+  "label": "NGS Administration",
+  "title": "NGS Administration",
+  "module": "NGS ERP",
+  "icon": "building-2",
+  "type": "Workspace",
+  "public": 1,
+  "standard": 1,
+  "content": "[{\"id\":\"ngs-brand\",\"type\":\"paragraph\",\"data\":{\"text\":\"<img src='/assets/ngs_erp/images/ngs-logo.png' alt='Nexora Global Solutions' width='188'>\",\"col\":12}},{\"id\":\"ngs-organisations\",\"type\":\"shortcut\",\"data\":{\"shortcut_name\":\"Organisations\",\"col\":4}}]",
+  "roles": [{"role": "NGS Super Admin"}],
+  "shortcuts": [
+    {
+      "label": "Organisations",
+      "link_to": "NGS Organisation",
+      "type": "DocType",
+      "doc_view": "List",
+      "color": "Blue"
+    }
+  ]
+}

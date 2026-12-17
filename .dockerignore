@@ -1,0 +1,9 @@
+**
+!Dockerfile
+!ngs_erp/
+!ngs_erp/ngs_erp/
+!ngs_erp/ngs_erp/**
+!Assets/
+!Assets/Nexora Global Solutions Logo.png
+**/__pycache__
+**/*.pyc

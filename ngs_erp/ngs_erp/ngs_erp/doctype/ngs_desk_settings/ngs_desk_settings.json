@@ -1,0 +1,17 @@
+{
+  "doctype": "DocType",
+  "name": "NGS Desk Settings",
+  "module": "NGS ERP",
+  "engine": "InnoDB",
+  "issingle": 1,
+  "track_changes": 1,
+  "field_order": ["show_trend", "show_activity", "show_tasks", "show_actions", "hidden_modules"],
+  "fields": [
+    {"fieldname": "show_trend", "label": "Business trend", "fieldtype": "Check", "default": "1"},
+    {"fieldname": "show_activity", "label": "Recent activity", "fieldtype": "Check", "default": "1"},
+    {"fieldname": "show_tasks", "label": "My tasks", "fieldtype": "Check", "default": "1"},
+    {"fieldname": "show_actions", "label": "Quick actions", "fieldtype": "Check", "default": "1"},
+    {"fieldname": "hidden_modules", "label": "Hidden navigation modules", "fieldtype": "Small Text", "hidden": 1}
+  ],
+  "permissions": [{"role": "NGS Super Admin", "read": 1, "write": 1}]
+}

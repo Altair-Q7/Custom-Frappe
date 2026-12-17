@@ -1,0 +1,9 @@
+{
+  "doctype": "Page",
+  "name": "ngs-home",
+  "page_name": "ngs-home",
+  "title": "NGS Home",
+  "module": "NGS ERP",
+  "standard": "Yes",
+  "roles": []
+}
