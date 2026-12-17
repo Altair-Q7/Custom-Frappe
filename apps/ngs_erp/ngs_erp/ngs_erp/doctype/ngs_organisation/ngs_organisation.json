@@ -1,0 +1,61 @@
+{
+  "doctype": "DocType",
+  "name": "NGS Organisation",
+  "module": "NGS ERP",
+  "engine": "InnoDB",
+  "autoname": "field:organisation_code",
+  "title_field": "organisation_name",
+  "search_fields": "organisation_name,organisation_code",
+  "track_changes": 1,
+  "field_order": [
+    "organisation_code", "organisation_name", "active",
+    "module_management", "module_entitlements"
+  ],
+  "fields": [
+    {
+      "fieldname": "organisation_code",
+      "label": "Organisation Code",
+      "fieldtype": "Data",
+      "description": "Permanent code, for example NEXORA.",
+      "reqd": 1,
+      "unique": 1,
+      "set_only_once": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "organisation_name",
+      "label": "Organisation Name",
+      "fieldtype": "Data",
+      "reqd": 1,
+      "in_list_view": 1
+    },
+    {
+      "fieldname": "active",
+      "label": "Active",
+      "fieldtype": "Check",
+      "default": "1",
+      "in_list_view": 1,
+      "in_standard_filter": 1
+    },
+    {
+      "fieldname": "module_management",
+      "label": "Module Entitlements",
+      "fieldtype": "Section Break"
+    },
+    {
+      "fieldname": "module_entitlements",
+      "label": "Modules",
+      "fieldtype": "Table",
+      "options": "NGS Module Entitlement",
+      "description": "Switchable modules start disabled. When this is the Site Organisation (NGS Desk Settings), disabled modules are blocked for every user except Administrator. Accounting, Stock, Selling, Buying and the other core modules are always available."
+    }
+  ],
+  "permissions": [
+    {
+      "role": "NGS Super Admin",
+      "read": 1,
+      "create": 1,
+      "write": 1
+    }
+  ]
+}

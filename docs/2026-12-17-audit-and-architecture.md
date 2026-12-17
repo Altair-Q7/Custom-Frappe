@@ -2,6 +2,13 @@
 
 Date: 2026-12-17 (Asia/Kolkata)
 
+> **Update (ngs_erp 0.4.0).** This audit records the original machine; its
+> `/home/altair/...` paths refer to that machine, not to this repository. The
+> app now lives in `apps/ngs_erp`, and the NGS Organisation entitlements are
+> enforced for the site's organisation. Client systems are provisioned as
+> described in [client-provisioning.md](client-provisioning.md). Changes to
+> ERPNext source follow [erpnext-patches.md](erpnext-patches.md).
+
 ## Current direction
 
 NGS is the first implementation of the custom ERPNext app. Configure NGS's

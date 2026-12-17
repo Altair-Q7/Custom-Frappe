@@ -8,7 +8,6 @@ exec 9>.local/bootstrap.lock
 flock -n 9
 
 compose=(docker compose --project-name ngs-erp -f compose.yaml)
-site=ngs.localhost
 
 if [[ ! -e .env ]]; then
     # The database volume and its root password must be kept together.
@@ -20,6 +19,11 @@ if [[ ! -e .env ]]; then
     (set -o noclobber; printf 'NGS_DB_ROOT_PASSWORD=%s\n' "$db_password" > .env)
     unset db_password
 fi
+
+# Site and custom apps come from .env (see .env.example); the defaults are the NGS demo.
+site="$(sed -n 's/^NGS_SITE=//p' .env | tail -n 1)"
+site="${site:-ngs.localhost}"
+read -r -a custom_apps <<< "$(sed -n 's/^NGS_APPS=//p' .env | tail -n 1)"
 
 "${compose[@]}" config --quiet
 "${compose[@]}" build backend
@@ -43,5 +47,7 @@ if ! "${compose[@]}" exec -T backend test -f "sites/$site/site_config.json"; the
     ' bash "$site"
 fi
 
-"${compose[@]}" exec -T backend bench --site "$site" install-app erpnext ngs_erp
+"${compose[@]}" exec -T backend bench --site "$site" install-app erpnext ngs_erp "${custom_apps[@]}"
+# Apply schema changes and patches from rebuilt app source to an existing site.
+"${compose[@]}" exec -T backend bench --site "$site" migrate
 "${compose[@]}" exec -T backend bench --site "$site" list-apps --format text

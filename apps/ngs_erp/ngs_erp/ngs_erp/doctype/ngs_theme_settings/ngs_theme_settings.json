@@ -1,0 +1,18 @@
+{
+  "doctype": "DocType",
+  "name": "NGS Theme Settings",
+  "module": "NGS ERP",
+  "engine": "InnoDB",
+  "issingle": 1,
+  "track_changes": 1,
+  "field_order": ["brand_name", "logo", "login_logo", "column_break_colours", "primary_color", "sidebar_color"],
+  "fields": [
+    {"fieldname": "brand_name", "label": "Brand Name", "fieldtype": "Data", "reqd": 1, "description": "Shown in the desk, the login page and the browser title."},
+    {"fieldname": "logo", "label": "Desk Logo", "fieldtype": "Attach Image", "reqd": 1},
+    {"fieldname": "login_logo", "label": "Login Logo", "fieldtype": "Attach Image", "description": "Defaults to the desk logo."},
+    {"fieldname": "column_break_colours", "fieldtype": "Column Break"},
+    {"fieldname": "primary_color", "label": "Primary Colour", "fieldtype": "Color", "reqd": 1, "description": "Buttons, links and highlights."},
+    {"fieldname": "sidebar_color", "label": "Sidebar Colour", "fieldtype": "Color", "reqd": 1}
+  ],
+  "permissions": [{"role": "NGS Super Admin", "read": 1, "write": 1}]
+}
