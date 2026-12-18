@@ -109,9 +109,17 @@ def get_blocked_modules() -> frozenset[str]:
     return blocked
 
 
-def clear_cache() -> None:
+def _delete_cached() -> None:
     frappe.cache.delete_value(CACHE_KEY)
     frappe.local.ngs_blocked_modules = None
+
+
+def clear_cache() -> None:
+    _delete_cached()
+    # A value rebuilt inside this transaction may be stale (concurrent request)
+    # or never committed (rollback), so drop it again once the outcome is final.
+    frappe.db.after_commit.add(_delete_cached)
+    frappe.db.after_rollback.add(_delete_cached)
 
 
 # Module lookup ----------------------------------------------------------------
@@ -136,7 +144,7 @@ def document_module(doc) -> str | None:
     return doctype_module(doc.doctype)
 
 
-def _bypass(user: str | None) -> bool:
+def bypasses_entitlements(user: str | None = None) -> bool:
     return (user or frappe.session.user) == "Administrator"
 
 
@@ -144,7 +152,7 @@ def _bypass(user: str | None) -> bool:
 
 def has_permission(doc, ptype=None, user=None, debug=False, **kwargs):
     """Deny any document that belongs to a blocked module."""
-    if _bypass(user) or not get_blocked_modules():
+    if bypasses_entitlements(user) or not get_blocked_modules():
         return True
     return document_module(doc) not in get_blocked_modules()
 
@@ -152,7 +160,7 @@ def has_permission(doc, ptype=None, user=None, debug=False, **kwargs):
 def query_conditions(user=None, doctype=None, **kwargs) -> str:
     """Return no rows of a blocked DocType, nor blocked reports and pages."""
     blocked = get_blocked_modules()
-    if _bypass(user) or not blocked or not doctype:
+    if bypasses_entitlements(user) or not blocked or not doctype:
         return ""
     if doctype_module(doctype) in blocked:
         return "1=0"
@@ -173,7 +181,7 @@ def _deny(what: str) -> None:
 def guard_request() -> None:
     """Refuse direct requests for blocked DocTypes, reports and pages."""
     request = getattr(frappe.local, "request", None)
-    if not request or _bypass(None) or not get_blocked_modules():
+    if not request or bypasses_entitlements() or not get_blocked_modules():
         return
     path = request.path or ""
     if match := RESOURCE_PATH.match(path):
@@ -223,9 +231,11 @@ def sync_module_profile() -> None:
     # The profile is written directly: Module Profile.on_update locks the record
     # and queues its own user update, which would refuse a second change made
     # before the queue runs. The users are updated below instead.
+    changed = True
     if frappe.db.exists("Module Profile", MODULE_PROFILE):
         profile = frappe.get_doc("Module Profile", MODULE_PROFILE)
-        if sorted(row.module for row in profile.block_modules) != modules:
+        changed = sorted(row.module for row in profile.block_modules) != modules
+        if changed:
             profile.set("block_modules", [{"module": module} for module in modules])
             profile.update_child_table("block_modules")
     else:
@@ -237,10 +247,11 @@ def sync_module_profile() -> None:
             row.db_insert()
     profile.clear_cache()
 
-    users = frappe.get_all(
-        "User", filters={"user_type": "System User", "name": ("not in", ("Administrator", "Guest"))},
-        pluck="name",
-    )
+    filters = {"user_type": "System User", "name": ("not in", ("Administrator", "Guest"))}
+    if not changed:
+        # Users saved since the last change already carry the profile (User validate hook).
+        filters["module_profile"] = ("!=", MODULE_PROFILE)
+    users = frappe.get_all("User", filters=filters, pluck="name")
     for name in users:
         user = frappe.get_doc("User", name)
         current = sorted(row.module for row in user.block_modules)

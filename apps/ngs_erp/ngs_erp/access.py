@@ -5,8 +5,11 @@ from frappe import _
 
 SUPER_ADMIN_ROLE = "NGS Super Admin"
 CLIENT_ADMIN_ROLE = "NGS Client Admin"
-# Roles only Administrator or an NGS Super Admin may grant.
-PROTECTED_ROLES = frozenset({"Administrator", "System Manager", SUPER_ADMIN_ROLE, CLIENT_ADMIN_ROLE})
+# Roles only Administrator or an NGS Super Admin may grant. Script Manager can
+# write raw-SQL Query Reports, which bypass every permission check.
+PROTECTED_ROLES = frozenset({
+    "Administrator", "System Manager", "Script Manager", SUPER_ADMIN_ROLE, CLIENT_ADMIN_ROLE,
+})
 # Users holding these roles can only be changed by Administrator, an NGS Super Admin or themselves.
 PROTECTED_TARGET_ROLES = frozenset({"Administrator", "System Manager", SUPER_ADMIN_ROLE})
 
@@ -32,7 +35,9 @@ def require_super_admin() -> None:
 
 
 def require_unlocked() -> None:
-    if frappe.conf.get("ngs_entitlements_locked"):
+    from ngs_erp.enforcement import is_locked
+
+    if is_locked():
         frappe.throw(
             _("This system has been handed over. Its module entitlements and theme are locked."),
             frappe.PermissionError,

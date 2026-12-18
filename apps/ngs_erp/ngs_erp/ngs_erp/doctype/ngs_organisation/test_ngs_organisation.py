@@ -2,8 +2,8 @@ import frappe
 from frappe.tests import IntegrationTestCase
 
 from ngs_erp.access import SUPER_ADMIN_ROLE
-from ngs_erp.api.entitlements import get_module_entitlements, require_module_enabled
-from ngs_erp.ngs_erp.doctype.ngs_organisation.ngs_organisation import installed_module_keys
+from ngs_erp.enforcement import catalogue
+from ngs_erp.policy import blocked_modules
 
 
 class TestNGSOrganisation(IntegrationTestCase):
@@ -30,17 +30,22 @@ class TestNGSOrganisation(IntegrationTestCase):
         }).insert()
         frappe.set_user(user.name)
 
+    def granted(self, name):
+        """The organisation's effective modules, read as the current user."""
+        doc = frappe.get_doc("NGS Organisation", name)
+        doc.check_permission("read")
+        enabled = {row.module_key for row in doc.module_entitlements if row.enabled}
+        return catalogue() - blocked_modules(catalogue(), enabled, active=bool(doc.active))
+
     def crm(self, organisation):
         return next(row for row in organisation.module_entitlements if row.module_key == "CRM")
 
     def test_catalogue_defaults_are_disabled(self):
         doc = self.new_organisation(organisation_code=f"test-{frappe.generate_hash(length=8)}")
         self.assertEqual(doc.name, doc.organisation_code.upper())
-        state = get_module_entitlements(doc.name)
-        self.assertEqual({row["module"] for row in state["modules"]}, installed_module_keys())
-        self.assertTrue(all(not row["enabled"] and not row["effective"] for row in state["modules"]))
-        with self.assertRaises(frappe.PermissionError):
-            require_module_enabled(doc.name, "CRM")
+        self.assertEqual({row.module_key for row in doc.module_entitlements}, catalogue())
+        self.assertFalse(any(row.enabled for row in doc.module_entitlements))
+        self.assertFalse(self.granted(doc.name))
 
     def test_enable_disable_and_suspend_keep_each_organisations_state(self):
         first = self.new_organisation()
@@ -49,24 +54,21 @@ class TestNGSOrganisation(IntegrationTestCase):
         original_row = crm.name
         crm.enabled = 1
         first.save(ignore_version=False)
-        self.assertIsNone(require_module_enabled(first.name, "CRM"))
-        with self.assertRaises(frappe.PermissionError):
-            require_module_enabled(second.name, "CRM")
+        self.assertIn("CRM", self.granted(first.name))
+        self.assertNotIn("CRM", self.granted(second.name))
 
         first.active = 0
         first.save()
-        with self.assertRaises(frappe.PermissionError):
-            require_module_enabled(first.name, "CRM")
+        self.assertNotIn("CRM", self.granted(first.name))
         self.assertEqual(self.crm(first.reload()).enabled, 1)
 
         first.active = 1
         first.save()
-        self.assertIsNone(require_module_enabled(first.name, "CRM"))
+        self.assertIn("CRM", self.granted(first.name))
         self.crm(first).enabled = 0
         first.save()
         self.assertEqual(self.crm(first.reload()).name, original_row)
-        with self.assertRaises(frappe.PermissionError):
-            require_module_enabled(first.name, "CRM")
+        self.assertNotIn("CRM", self.granted(first.name))
         self.assertTrue(frappe.db.exists("Version", {"ref_doctype": first.doctype, "docname": first.name}))
 
     def test_super_admin_can_save_without_system_manager_role(self):
@@ -75,7 +77,7 @@ class TestNGSOrganisation(IntegrationTestCase):
         self.assertIn(doc.name, frappe.get_list(doc.doctype, pluck="name"))
         self.crm(doc).enabled = 1
         doc.save()
-        self.assertIsNone(require_module_enabled(doc.name, "CRM"))
+        self.assertIn("CRM", self.granted(doc.name))
 
     def test_system_manager_alone_cannot_read_or_modify_organisation(self):
         doc = self.new_organisation()
@@ -90,7 +92,7 @@ class TestNGSOrganisation(IntegrationTestCase):
         with self.assertRaises(frappe.PermissionError):
             self.new_organisation()
         with self.assertRaises(frappe.PermissionError):
-            get_module_entitlements(doc.name)
+            self.granted(doc.name)
 
     def test_module_keys_and_organisation_identity_are_validated(self):
         with self.assertRaises(frappe.ValidationError):

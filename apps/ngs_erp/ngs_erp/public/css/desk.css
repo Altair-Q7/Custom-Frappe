@@ -42,6 +42,9 @@
 }
 /* "Switch to Frappe CRM / Helpdesk" banners default to near-black text. */
 .body-sidebar :is(.promotional-banner, .promotional-banner-title) { color: #e3eefb; }
+/* The user's email under their name in the sidebar footer defaults to grey. */
+.body-sidebar .sidebar-user-button .avatar-name-email span { color: #e3eefb; }
+.body-sidebar .sidebar-user-button .avatar-name-email span + span { color: color-mix(in srgb, #e3eefb 75%, var(--ngs-navy)); }
 .ngs-native-home {
     align-items: center;
     background: color-mix(in srgb, var(--ngs-navy) 86%, #fff);

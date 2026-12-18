@@ -1,9 +1,0 @@
-{
-  "doctype": "DocType",
-  "name": "NGS Demo Record",
-  "module": "Demo Module",
-  "engine": "InnoDB",
-  "autoname": "hash",
-  "fields": [{"fieldname": "title", "label": "Title", "fieldtype": "Data", "reqd": 1, "in_list_view": 1}],
-  "permissions": [{"role": "Sales User", "read": 1, "write": 1, "create": 1}]
-}

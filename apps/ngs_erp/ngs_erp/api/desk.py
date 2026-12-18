@@ -10,7 +10,9 @@ from frappe.permissions import has_permission
 from frappe.utils import add_months, cint, flt, getdate, nowdate, strip_html
 
 from ngs_erp.access import is_super_admin, require_super_admin, require_unlocked
-from ngs_erp.enforcement import catalogue, get_blocked_modules, is_locked, site_organisation
+from ngs_erp.enforcement import (
+    bypasses_entitlements, catalogue, get_blocked_modules, is_locked, site_organisation,
+)
 from ngs_erp.theme import get_theme
 
 
@@ -82,7 +84,7 @@ def navigation():
         {"key": key, "name": _(key), "workspace": visible.get(workspace), "icon": icon, "doctype": doctype}
         for key, workspace, icon, doctype in MODULES
         if (workspace in visible or can_use(doctype))
-        and (ENTITLEMENT_MODULES.get(key) not in get_blocked_modules() or frappe.session.user == "Administrator")
+        and (bypasses_entitlements() or ENTITLEMENT_MODULES.get(key) not in get_blocked_modules())
     ]
 
 

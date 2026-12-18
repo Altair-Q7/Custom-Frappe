@@ -7,13 +7,6 @@ from frappe.model.document import Document
 from ngs_erp.access import require_super_admin, require_unlocked
 
 
-def installed_module_keys() -> frozenset[str]:
-    """The switchable modules: optional ERPNext modules and NGS custom app modules."""
-    from ngs_erp.enforcement import catalogue
-
-    return catalogue()
-
-
 class NGSOrganisation(Document):
     def before_naming(self):
         self.organisation_code = (self.organisation_code or "").strip().upper()
@@ -32,7 +25,9 @@ class NGSOrganisation(Document):
         self.validate_module_entitlements(previous)
 
     def validate_module_entitlements(self, previous):
-        installed = installed_module_keys()
+        from ngs_erp.enforcement import catalogue
+
+        installed = catalogue()
         previous_rows = {
             row.module_key: row.name
             for row in (previous.module_entitlements if previous else ())

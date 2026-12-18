@@ -1,3 +1,4 @@
+from types import SimpleNamespace
 from unittest.mock import patch
 
 import frappe
@@ -9,7 +10,7 @@ from ngs_erp import handover
 from ngs_erp.access import CLIENT_ADMIN_ROLE, SUPER_ADMIN_ROLE
 from ngs_erp.api.desk import get_shell, save_entitlements
 from ngs_erp.enforcement import (
-    MODULE_PROFILE, catalogue, clear_cache, get_blocked_modules, query_conditions,
+    CACHE_KEY, MODULE_PROFILE, catalogue, clear_cache, get_blocked_modules, guard_request, query_conditions,
 )
 
 
@@ -118,6 +119,32 @@ class TestEntitlementEnforcement(IntegrationTestCase):
         user.reload()
         self.assertNotIn("CRM", {row.module for row in user.block_modules})
 
+    def guard(self, path, **form):
+        with patch.object(frappe.local, "request", SimpleNamespace(path=path), create=True), \
+                patch.object(frappe.local, "form_dict", frappe._dict(form)):
+            guard_request()
+
+    def test_direct_requests_for_blocked_modules_are_refused(self):
+        self.use_user("Sales User")
+        for path, form in (
+            ("/api/resource/Lead", {}),
+            ("/api/v2/document/Lead/LEAD-1", {}),
+            ("/api/method/frappe.client.get_list", {"doctype": "Lead"}),
+            ("/api/method/frappe.client.insert", {"doc": '{"doctype": "Lead"}'}),
+            ("/api/method/frappe.desk.query_report.run", {"report_name": "Lead Details"}),
+        ):
+            with self.assertRaises(frappe.PermissionError, msg=path):
+                self.guard(path, **form)
+        self.guard("/api/resource/Sales%20Order")
+        self.guard("/api/method/frappe.client.get_list", doctype="Customer")
+        self.guard("/app/lead")
+
+    def test_cache_is_dropped_again_when_the_transaction_ends(self):
+        self.set_module("CRM", True)
+        self.assertIsNotNone(frappe.cache.get_value(CACHE_KEY))
+        frappe.db.after_rollback.run()
+        self.assertIsNone(frappe.cache.get_value(CACHE_KEY, use_local_cache=False))
+
     def test_super_admin_manages_entitlements_from_the_desk(self):
         state = get_shell()["entitlements"]
         self.assertEqual(state["organisation"], self.organisation.name)
@@ -156,13 +183,18 @@ class TestClientAdmin(IntegrationTestCase):
         self.assertIn("Accounts User", frappe.get_roles(user.name))
 
     def test_client_admin_cannot_grant_privileged_roles(self):
-        for role in ("System Manager", SUPER_ADMIN_ROLE, CLIENT_ADMIN_ROLE):
+        for role in ("System Manager", "Script Manager", SUPER_ADMIN_ROLE, CLIENT_ADMIN_ROLE):
             with self.assertRaises(frappe.PermissionError):
                 self.new_user(role).insert()
         user = self.new_user("Sales User").insert()
         user.append("roles", {"role": "System Manager"})
         with self.assertRaises(frappe.PermissionError):
             user.save()
+        # Nor to themselves: Script Manager writes raw-SQL Query Reports.
+        me = frappe.get_doc("User", self.admin.name)
+        me.append("roles", {"role": "Script Manager"})
+        with self.assertRaises(frappe.PermissionError):
+            me.save()
 
     def test_client_admin_cannot_change_privileged_users(self):
         manager = frappe.get_doc("User", self.manager.name)

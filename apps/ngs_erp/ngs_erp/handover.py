@@ -33,12 +33,13 @@ def lock() -> list[str]:
     check_ready()
     clear_cache()
     blocked = sorted(get_blocked_modules())
-    update_site_config("ngs_blocked_modules", blocked)
-    update_site_config("ngs_entitlements_locked", 1)
     frappe.local.conf.ngs_blocked_modules = blocked
     frappe.local.conf.ngs_entitlements_locked = 1
     frappe.db.delete("Has Role", {"role": SUPER_ADMIN_ROLE, "parenttype": "User"})
     sync_module_profile()
     frappe.db.commit()
+    # Written only after the database changes are final, so a failure above leaves the site unlocked and retryable.
+    update_site_config("ngs_blocked_modules", blocked)
+    update_site_config("ngs_entitlements_locked", 1)
     frappe.clear_cache()
     return blocked

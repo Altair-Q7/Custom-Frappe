@@ -6,7 +6,6 @@ database-backed DocTypes.
 """
 
 from collections.abc import Iterable, Mapping
-from dataclasses import dataclass, field
 
 # ERPNext modules every client receives. Transactions in one of these depend on
 # master records in the others (Item in Stock, Customer in Selling, Account in
@@ -50,33 +49,3 @@ def blocked_modules(
     """
     catalogue = frozenset(catalogue)
     return catalogue if not active else catalogue - frozenset(enabled)
-
-
-@dataclass(frozen=True)
-class OrganisationPolicy:
-    """Effective organisation policy for one request context."""
-
-    enabled_modules: frozenset[str] = field(default_factory=frozenset)
-    enabled_features: frozenset[str] = field(default_factory=frozenset)
-    role_permissions: dict[str, frozenset[str]] = field(default_factory=dict)
-
-    def allows(
-        self,
-        *,
-        module: str,
-        feature: str | None = None,
-        roles: frozenset[str] = frozenset(),
-        action: str = "read",
-    ) -> bool:
-        """Return whether the request is allowed by the effective policy.
-
-        Module access is the outer gate. Features can only be used when their
-        parent module is enabled. A role must grant the requested action; an
-        empty role set therefore cannot accidentally gain access.
-        """
-
-        if module not in self.enabled_modules:
-            return False
-        if feature is not None and feature not in self.enabled_features:
-            return False
-        return any(action in self.role_permissions.get(role, frozenset()) for role in roles)

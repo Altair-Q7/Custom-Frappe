@@ -239,7 +239,7 @@ class NgsDesk {
             ], this.period, value => { this.period = value; this.refresh(); }));
         }
         if (this.data?.actions.length) controls.append(this.createMenu(this.data.actions));
-        const name = (frappe.boot.user.full_name || __("Administrator")).trim().split(/\s+/)[0];
+        const name = (frappe.session.user_fullname || frappe.session.user).trim().split(/\s+/)[0];
         this.heading(parent, accounting ? __("Accounting Overview") : __("Welcome, {0}", [name]),
             accounting ? __("Review invoice balances and open the accounting reports.")
                 : __("Here’s what’s happening in your business."),

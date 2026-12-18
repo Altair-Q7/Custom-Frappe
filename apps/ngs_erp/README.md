@@ -17,8 +17,9 @@ with only the modules the client was given. See
   organisation.
 - **NGS Client Admin**: the client's business admin. Can manage users,
   Company and the Selling, Buying, Stock and Accounts settings. Cannot grant
-  Administrator, System Manager, NGS Super Admin or NGS Client Admin, and
-  cannot change users who hold them.
+  Administrator, System Manager, Script Manager (its raw-SQL Query Reports
+  bypass permissions), NGS Super Admin or NGS Client Admin, and cannot change
+  users who hold Administrator, System Manager or NGS Super Admin.
 
 ## Module entitlements
 
