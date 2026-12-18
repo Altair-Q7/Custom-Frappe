@@ -1,4 +1,3 @@
 [pre_model_sync]
 
 [post_model_sync]
-ngs_erp.patches.v0_4.remove_core_entitlement_rows

@@ -7,11 +7,15 @@ mkdir -p -m 700 .local
 exec 9>.local/bootstrap.lock
 flock -n 9
 
-compose=(docker compose --project-name ngs-erp -f compose.yaml)
+compose=(docker compose -f compose.yaml)
 
 if [[ ! -e .env ]]; then
     # The database volume and its root password must be kept together.
-    if docker volume inspect ngs_erp_db >/dev/null 2>&1; then
+    project="${COMPOSE_PROJECT_NAME:-ngs-erp}"
+    prefix="${NGS_DATA_PREFIX:-$project}"
+    if docker volume inspect "${prefix}_db" >/dev/null 2>&1 ||
+        { [[ "$project" == "ngs-erp" && -z "${NGS_DATA_PREFIX:-}" ]] &&
+          docker volume inspect ngs_erp_db >/dev/null 2>&1; }; then
         echo 'Restore the existing database credentials before bootstrapping.' >&2
         exit 1
     fi
@@ -20,10 +24,27 @@ if [[ ! -e .env ]]; then
     unset db_password
 fi
 
-# Site and custom apps come from .env (see .env.example); the defaults are the NGS demo.
-site="$(sed -n 's/^NGS_SITE=//p' .env | tail -n 1)"
-site="${site:-ngs.localhost}"
-read -r -a custom_apps <<< "$(sed -n 's/^NGS_APPS=//p' .env | tail -n 1)"
+site="$("${compose[@]}" config --format json | jq -er '.services.frontend.environment.FRAPPE_SITE_NAME_HEADER')"
+read -r -a custom_apps <<< "$("${compose[@]}" config --format json | jq -r '.services.backend.build.args.NGS_APPS // ""')"
+db_volume="$("${compose[@]}" config --format json | jq -er '.volumes.ngs_db.name')"
+db_container="$("${compose[@]}" ps --all --quiet db)"
+if [[ -n "$db_container" ]]; then
+    current_volume="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/var/lib/mysql"}}{{.Name}}{{end}}{{end}}' "$db_container")"
+    if [[ "$current_volume" != "$db_volume" ]]; then
+        echo "This stack is using $current_volume. Set NGS_DATA_PREFIX to keep that database before upgrading." >&2
+        exit 1
+    fi
+fi
+if [[ ! "$site" =~ ^[a-zA-Z0-9][a-zA-Z0-9.-]+$ || "$site" == *..* ]]; then
+    echo 'Set NGS_SITE to a valid DNS name.' >&2
+    exit 1
+fi
+for app in "${custom_apps[@]}"; do
+    if [[ ! "$app" =~ ^ngs_[a-z][a-z0-9_]*$ || "$app" == ngs_erp ]]; then
+        echo "Invalid optional app name: $app" >&2
+        exit 1
+    fi
+done
 
 "${compose[@]}" config --quiet
 "${compose[@]}" build backend

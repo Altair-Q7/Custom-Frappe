@@ -1,5 +1,6 @@
 """Permission-aware data and preferences for the NGS Desk."""
 
+import json
 from datetime import timedelta
 
 import frappe
@@ -90,7 +91,10 @@ def navigation():
 
 def preferences():
     doc = frappe.get_single("NGS Desk Settings")
-    return {"features": {key: bool(cint(doc.get(key))) for key in FEATURES}}
+    return {
+        "hidden": json.loads(doc.hidden_modules or "[]"),
+        "features": {key: bool(cint(doc.get(key))) for key in FEATURES},
+    }
 
 
 def entitlements():
@@ -131,6 +135,7 @@ def get_shell():
         "default_company": frappe.defaults.get_user_default("Company") or frappe.defaults.get_global_default("company"),
         "modules": modules,
         "can_manage": has_manage,
+        "can_manage_aproch": has_manage and not is_locked() and bool(frappe.conf.get("ngs_aproch_module_control")),
         "entitlements": entitlements() if has_manage else None,
         "settings": settings,
         "feature_labels": {key: _(label) for key, label in FEATURES.items()},
@@ -157,6 +162,19 @@ def save_preferences(features: str | dict[str, bool]):
     settings = frappe.get_single("NGS Desk Settings")
     for key, value in features.items():
         settings.set(key, cint(value))
+    settings.save()
+    return preferences()
+
+
+@frappe.whitelist(methods=["POST"])
+def save_navigation(hidden: str | list[str]):
+    require_super_admin()
+    hidden = frappe.parse_json(hidden)
+    allowed = {key for key, *_ in MODULES}
+    if not isinstance(hidden, list) or any(not isinstance(key, str) or key not in allowed for key in hidden):
+        frappe.throw(_("Invalid navigation settings."))
+    settings = frappe.get_single("NGS Desk Settings")
+    settings.hidden_modules = json.dumps(sorted(set(hidden)))
     settings.save()
     return preferences()
 

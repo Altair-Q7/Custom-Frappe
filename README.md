@@ -1,4 +1,4 @@
-# Custom-Frappe
+# NGS ERP
 
 The NGS ERP platform: unmodified ERPNext 16 and Frappe, plus NGS apps.
 
@@ -7,8 +7,10 @@ The NGS ERP platform: unmodified ERPNext 16 and Frappe, plus NGS apps.
 - `apps/ngs_*`: custom module apps, created with `scripts/new-module.sh`.
 - `Dockerfile`, `compose.yaml`, `scripts/bootstrap.sh`: the local stack.
 
-New features are built for NGS first. A client system is a copy of this repo
-with a fresh site, its own theme and only the modules it was given.
+Open [NGS Home](http://ngs.localhost:8083/desk/ngs-home) for live company
+metrics, workspaces, quick actions and administration. Nexora is the first
+implementation. A client site runs the same app with its own database, theme
+and optional modules.
 
 - [Installation](INSTALLATION.md)
 - [Provisioning a client system](docs/client-provisioning.md)

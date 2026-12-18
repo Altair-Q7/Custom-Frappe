@@ -27,13 +27,15 @@ and bring them into client copies with `git pull` (or by cherry-picking).
 Create `.env` from `.env.example`:
 
 ```bash
-NGS_SITE=erp.acme.example        # the client's domain
-NGS_APPS=ngs_fleet               # only the custom module apps the client was given
-NGS_HTTP_PORT=8083
+COMPOSE_PROJECT_NAME=ngs-acme
+NGS_SITE=erp.acme.example
+NGS_APPS=ngs_fleet
+NGS_HTTP_PORT=8084
 ```
 
-`ngs_erp` is always included. Custom apps not listed are not copied into the
-image at all.
+`ngs_erp` is always included. The final image contains the custom apps named
+in `NGS_APPS`. A unique Compose project gives this client its own image tag,
+network and volumes.
 
 ## 3. Bootstrap a fresh site
 
@@ -74,12 +76,16 @@ and select **Save Changes**.
   Quality Management, Subcontracting, and every module of the installed NGS
   custom apps.
 
-A disabled module is hidden from the sidebar, workspaces and search, and the
-server refuses its forms, lists, API, reports and pages. Its data is kept, so
-enabling it again restores access.
+A disabled module is hidden from the NGS sidebar. The site checks access
+through standard document and list permissions and the guarded request paths.
+Keep native ERPNext roles configured, and verify each client's reports and
+custom integration methods before release. Disabling a module preserves its
+data and leaves existing native module profiles in place.
 
 ## 7. Create the client admin
 
+To provision the optional client-admin permission rules, set
+`ngs_enable_client_admin` to `1` in that site's config and migrate it.
 Create the client's admin user with the **NGS Client Admin** role and the
 business roles they need (for example Accounts Manager, Sales Manager). They
 can then create the rest of their users.
@@ -95,7 +101,7 @@ system themselves.
 2. Run the handover:
 
    ```bash
-   docker compose --project-name ngs-erp -f compose.yaml exec backend \
+   docker compose exec backend \
        bench --site <site> ngs-handover
    ```
 

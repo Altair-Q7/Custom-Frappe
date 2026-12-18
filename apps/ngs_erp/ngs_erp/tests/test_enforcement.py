@@ -10,8 +10,14 @@ from ngs_erp import handover
 from ngs_erp.access import CLIENT_ADMIN_ROLE, SUPER_ADMIN_ROLE
 from ngs_erp.api.desk import get_shell, save_entitlements
 from ngs_erp.enforcement import (
+<<<<<<< HEAD
     CACHE_KEY, MODULE_PROFILE, catalogue, clear_cache, get_blocked_modules, guard_request, query_conditions,
+=======
+    catalogue, clear_cache, get_blocked_modules, query_conditions,
+>>>>>>> origin/main
 )
+from ngs_erp.setup import ensure_client_admin_permissions
+from ngs_erp.theme import css_variables
 
 
 class TestEntitlementEnforcement(IntegrationTestCase):
@@ -109,15 +115,25 @@ class TestEntitlementEnforcement(IntegrationTestCase):
         self.assertEqual(query_conditions("someone@example.com", "Lead"), "1=0")
         self.assertEqual(query_conditions("someone@example.com", "Sales Order"), "")
 
-    def test_module_profile_follows_entitlements(self):
+    def test_entitlements_preserve_native_user_module_choices(self):
         user = self.use_user("Sales User")
         frappe.set_user("Administrator")
         user.reload()
-        self.assertEqual(user.module_profile, MODULE_PROFILE)
-        self.assertIn("CRM", {row.module for row in user.block_modules})
+        original_profile = user.module_profile
+        user.append("block_modules", {"module": "Projects"})
+        user.save()
         self.set_module("CRM", True)
         user.reload()
-        self.assertNotIn("CRM", {row.module for row in user.block_modules})
+        self.assertEqual(user.module_profile, original_profile)
+        self.assertIn("Projects", {row.module for row in user.block_modules})
+
+    def test_existing_core_entitlement_survives_an_edit(self):
+        row = self.organisation.append("module_entitlements", {"module_key": "Selling", "enabled": 1})
+        row.db_insert()
+        doc = self.organisation.reload()
+        doc.organisation_name = "Updated Client"
+        doc.save()
+        self.assertEqual(frappe.db.get_value("NGS Module Entitlement", row.name, "enabled"), 1)
 
     def guard(self, path, **form):
         with patch.object(frappe.local, "request", SimpleNamespace(path=path), create=True), \
@@ -161,6 +177,7 @@ class TestEntitlementEnforcement(IntegrationTestCase):
 class TestClientAdmin(IntegrationTestCase):
     def setUp(self):
         frappe.set_user("Administrator")
+        ensure_client_admin_permissions()
         self.addCleanup(frappe.set_user, "Administrator")
         self.manager = self.new_user("System Manager").insert()
         self.admin = self.new_user(CLIENT_ADMIN_ROLE).insert()
@@ -238,6 +255,11 @@ class TestThemeAndHandover(IntegrationTestCase):
         theme.primary_color = "red;}body{display:none"
         with self.assertRaises(frappe.ValidationError):
             theme.save()
+
+    def test_theme_uses_readable_foregrounds(self):
+        css = css_variables({"primary_color": "#fbe482", "sidebar_color": "#0b2744"})
+        self.assertIn("--ngs-on-primary:#000000", css)
+        self.assertIn("--ngs-sidebar-ink:#ffffff", css)
 
     def test_handover_refuses_while_unentitled_apps_are_installed(self):
         with (

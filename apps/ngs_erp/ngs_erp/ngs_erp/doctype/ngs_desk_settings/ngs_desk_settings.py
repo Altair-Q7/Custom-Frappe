@@ -11,6 +11,6 @@ class NGSDeskSettings(Document):
             require_unlocked()
 
     def on_update(self):
-        from ngs_erp.enforcement import sync_module_profile
+        from ngs_erp.enforcement import clear_cache
 
-        sync_module_profile()
+        clear_cache()

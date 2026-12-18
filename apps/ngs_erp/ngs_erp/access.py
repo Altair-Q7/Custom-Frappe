@@ -56,7 +56,10 @@ def organisation_query_conditions(user=None, **kwargs):
 def guard_user_changes(user) -> None:
     """Stop a client admin from granting or editing privileged access."""
     actor = frappe.session.user
-    if frappe.flags.in_install or frappe.flags.in_migrate or is_super_admin(actor):
+    if (
+        frappe.flags.in_install or frappe.flags.in_migrate or is_super_admin(actor)
+        or CLIENT_ADMIN_ROLE not in frappe.get_roles(actor)
+    ):
         return
     previous = user.get_doc_before_save()
     old_roles = {row.role for row in previous.roles} if previous else set()
@@ -71,8 +74,4 @@ def guard_user_changes(user) -> None:
 
 
 def on_user_validate(user, method=None) -> None:
-    from ngs_erp.enforcement import apply_module_profile
-
-    if not user.flags.ngs_entitlement_sync:
-        guard_user_changes(user)
-    apply_module_profile(user)
+    guard_user_changes(user)

@@ -23,6 +23,11 @@ if [[ ! "$module" =~ ^[A-Z][A-Za-z0-9\ ]{1,60}$ ]]; then
     echo "Module names start with a capital letter and use letters, digits and spaces." >&2
     exit 1
 fi
+title_pattern='^[A-Za-z0-9][A-Za-z0-9 .&()_-]{0,79}$'
+if [[ ! "$title" =~ $title_pattern ]]; then
+    echo "Use a plain title with letters, numbers and common punctuation." >&2
+    exit 1
+fi
 if [[ -e "apps/$app" ]]; then
     echo "apps/$app already exists." >&2
     exit 1

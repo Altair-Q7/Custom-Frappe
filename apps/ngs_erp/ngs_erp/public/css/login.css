@@ -29,6 +29,6 @@ body[data-path="login"] .page-card :is(input[type="text"], input[type="email"], 
 body[data-path="login"] .page-card :is(.btn-primary, .es-button[data-variant="solid"]) {
     background: var(--ngs-blue, #0b68e4);
     border-color: var(--ngs-blue, #0b68e4);
-    color: #fff;
+    color: var(--ngs-on-primary, #fff);
     font-weight: 650;
 }

@@ -4,7 +4,11 @@ app_publisher = "Nexora Global Solutions"
 app_description = "NGS platform: module entitlements, client theming and the NGS Desk for ERPNext"
 app_email = ""
 app_license = "GPL-3.0"
+<<<<<<< HEAD
 app_version = "0.4.3"
+=======
+from ngs_erp import __version__ as app_version
+>>>>>>> origin/main
 required_apps = ["erpnext"]
 
 app_logo_url = "/assets/ngs_erp/images/ngs-logo.png"
@@ -27,7 +31,7 @@ before_migrate = "ngs_erp.access.ensure_super_admin_role"
 after_install = "ngs_erp.setup.after_install"
 after_migrate = "ngs_erp.setup.after_migrate"
 
-# Module entitlements: enforced on every DocType for every user except Administrator.
+# Optional client policy supplements native permissions when a site chooses an organisation.
 permission_query_conditions = {
     "*": "ngs_erp.enforcement.query_conditions",
     "NGS Organisation": "ngs_erp.access.organisation_query_conditions",

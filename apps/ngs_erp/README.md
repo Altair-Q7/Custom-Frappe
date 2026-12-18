@@ -5,7 +5,7 @@ ERPNext and Frappe and adds module entitlements, client theming, the NGS Desk
 and the handover lock. Custom modules are separate apps in `apps/` that
 depend on it (see `scripts/new-module.sh`).
 
-The NGS demo site has every module. A client site is a fresh copy of the code
+The NGS site has every module by default. A client site is a fresh copy of the code
 with only the modules the client was given. See
 [`docs/client-provisioning.md`](../../docs/client-provisioning.md).
 
@@ -15,7 +15,7 @@ with only the modules the client was given. See
   permission check, including entitlements.
 - **NGS Super Admin**: NGS staff. Grants modules, sets the theme and the site
   organisation.
-- **NGS Client Admin**: the client's business admin. Can manage users,
+- **NGS Client Admin**: opt-in client role. Can manage users,
   Company and the Selling, Buying, Stock and Accounts settings. Cannot grant
   Administrator, System Manager, Script Manager (its raw-SQL Query Reports
   bypass permissions), NGS Super Admin or NGS Client Admin, and cannot change
@@ -41,22 +41,23 @@ A module that is not granted is blocked for every user except Administrator
 - documents: the `has_permission` hook denies them;
 - lists, link search and reports: `permission_query_conditions` returns no
   rows;
-- direct API, form, report and page requests: the `before_request` guard
-  refuses them;
-- navigation: the `NGS Client Entitlements` Module Profile, applied to every
-  desk user, hides them.
+- standard API, form, report and page requests listed in the request guard
+  also receive an entitlement check;
+- NGS navigation omits blocked modules and users retain their own native
+  Frappe module profiles.
 
 Data in a blocked module is kept. Enabling the module restores access. An
 inactive organisation blocks every switchable module.
 
 The Super Admin switches modules in **NGS Home → Module Management** or on the
-organisation form.
+organisation form. On sites without a selected organisation, the NGS screen
+manages the navigation shortcuts while business permissions follow ERPNext.
 
 ## Theme
 
 **NGS Theme Settings** holds the brand name, the desk and login logos, and the
 primary and sidebar colours. Saving it updates Website Settings and Navbar
-Settings. The colours reach the desk through the boot session and the login
+Settings. Check the live preview before saving. The colours reach the desk through the boot session and the login
 page through the website context. The shared styles in `public/css/` use the
 `--ngs-*` CSS variables.
 

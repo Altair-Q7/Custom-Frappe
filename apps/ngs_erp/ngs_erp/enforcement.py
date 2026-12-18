@@ -7,7 +7,7 @@ switchable modules are granted. Every other switchable module is blocked:
 * lists, link search and reports: the ``permission_query_conditions`` hook
   returns no rows,
 * direct API, form, report and page requests: ``guard_request`` refuses them,
-* navigation: the ``NGS Client Entitlements`` Module Profile hides them.
+* NGS navigation: the Desk omits blocked modules from its sidebar.
 
 The Administrator user bypasses Frappe's permission checks and is kept by NGS.
 After handover the blocked list is frozen in the site config.
@@ -21,8 +21,6 @@ from frappe import _
 
 from ngs_erp.policy import blocked_modules, entitlement_catalogue
 
-CACHE_KEY = "ngs_erp:blocked_modules"
-MODULE_PROFILE = "NGS Client Entitlements"
 # DocTypes whose records belong to the module named in their own `module` field.
 MODULE_FIELD_DOCTYPES = frozenset({
     "Report", "Page", "Workspace", "Dashboard", "Dashboard Chart", "Number Card",
@@ -104,13 +102,17 @@ def _compute_blocked() -> list[str]:
 def get_blocked_modules() -> frozenset[str]:
     if (cached := getattr(frappe.local, "ngs_blocked_modules", None)) is not None:
         return cached
-    blocked = frozenset(frappe.cache.get_value(CACHE_KEY, generator=_compute_blocked) or ())
+    blocked = frozenset(_compute_blocked())
     frappe.local.ngs_blocked_modules = blocked
     return blocked
 
 
+<<<<<<< HEAD
 def _delete_cached() -> None:
     frappe.cache.delete_value(CACHE_KEY)
+=======
+def clear_cache() -> None:
+>>>>>>> origin/main
     frappe.local.ngs_blocked_modules = None
 
 
@@ -205,6 +207,7 @@ def guard_request() -> None:
     elif method in PAGE_METHODS and form.get("name"):
         if frappe.db.get_value("Page", form.name, "module") in get_blocked_modules():
             _deny(form.name)
+<<<<<<< HEAD
 
 
 # Navigation hiding ------------------------------------------------------------
@@ -258,3 +261,5 @@ def sync_module_profile() -> None:
         if user.module_profile != MODULE_PROFILE or current != modules:
             user.flags.ngs_entitlement_sync = True
             user.save(ignore_permissions=True)
+=======
+>>>>>>> origin/main

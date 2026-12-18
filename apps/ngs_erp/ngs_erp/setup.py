@@ -2,6 +2,7 @@
 
 import frappe
 from frappe.permissions import add_permission, update_permission_property
+from frappe.utils import cint
 
 from ngs_erp.access import CLIENT_ADMIN_ROLE, ensure_super_admin_role
 
@@ -39,7 +40,18 @@ def ensure_theme() -> None:
     theme = frappe.get_single("NGS Theme Settings")
     if theme.brand_name:
         return
-    theme.update(DEFAULTS)
+    website = frappe.get_single("Website Settings")
+    values = dict(DEFAULTS)
+    if website.app_name and website.app_name != "Frappe":
+        values["brand_name"] = website.app_name
+    if website.app_logo:
+        values["login_logo"] = website.app_logo
+    values["logo"] = (
+        frappe.db.get_single_value("Navbar Settings", "app_logo")
+        or website.app_logo
+        or values["logo"]
+    )
+    theme.update(values)
     theme.flags.ignore_permissions = True
     theme.save()
 
@@ -49,9 +61,7 @@ def after_install() -> None:
 
 
 def after_migrate() -> None:
-    from ngs_erp.enforcement import sync_module_profile
-
     ensure_super_admin_role()
-    ensure_client_admin_permissions()
+    if cint(frappe.conf.get("ngs_enable_client_admin")):
+        ensure_client_admin_permissions()
     ensure_theme()
-    sync_module_profile()
