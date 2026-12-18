@@ -1,0 +1,22 @@
+{
+ "autoname": "field:booking_id",
+ "description": "One ERPNext draft invoice per Aproch test booking.",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": ["booking_id", "amount_minor", "currency", "invoice"],
+ "fields": [
+  {"fieldname": "booking_id", "fieldtype": "Data", "label": "Aproch Booking ID", "reqd": 1, "in_list_view": 1},
+  {"fieldname": "amount_minor", "fieldtype": "Int", "label": "Amount (paise)", "reqd": 1},
+  {"fieldname": "currency", "fieldtype": "Link", "label": "Currency", "options": "Currency", "reqd": 1},
+  {"fieldname": "invoice", "fieldtype": "Link", "label": "Draft Sales Invoice", "options": "Sales Invoice", "in_list_view": 1}
+ ],
+ "modified": "2026-12-17 21:40:00.000000",
+ "module": "NGS ERP",
+ "name": "NGS Aproch Booking",
+ "permissions": [
+  {"role": "NGS Super Admin", "read": 1},
+  {"role": "Accounts Manager", "read": 1}
+ ],
+ "sort_field": "creation",
+ "sort_order": "DESC"
+}

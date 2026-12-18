@@ -133,6 +133,7 @@ def get_shell():
         "default_company": frappe.defaults.get_user_default("Company") or frappe.defaults.get_global_default("company"),
         "modules": modules,
         "can_manage": has_manage,
+        "can_manage_aproch": has_manage and not is_locked() and bool(frappe.conf.get("ngs_aproch_module_control")),
         "entitlements": entitlements() if has_manage else None,
         "settings": settings,
         "feature_labels": {key: _(label) for key, label in FEATURES.items()},

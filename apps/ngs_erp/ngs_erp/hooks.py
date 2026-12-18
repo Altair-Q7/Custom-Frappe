@@ -4,7 +4,7 @@ app_publisher = "Nexora Global Solutions"
 app_description = "NGS platform: module entitlements, client theming and the NGS Desk for ERPNext"
 app_email = ""
 app_license = "GPL-3.0"
-app_version = "0.4.2"
+from ngs_erp import __version__ as app_version
 required_apps = ["erpnext"]
 
 app_logo_url = "/assets/ngs_erp/images/ngs-logo.png"

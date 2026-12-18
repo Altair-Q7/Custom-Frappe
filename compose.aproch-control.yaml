@@ -1,0 +1,11 @@
+# Optional private link to the independent Aproch ERP stack on this host.
+services:
+  backend:
+    networks:
+      default: {}
+      aproch_module_control: {}
+
+networks:
+  aproch_module_control:
+    name: ngs-aproch-modules
+    external: true

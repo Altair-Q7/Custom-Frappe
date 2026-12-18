@@ -62,7 +62,8 @@ class NgsDesk {
     }
 
     async call(method, args = {}, type = "GET") {
-        const response = await frappe.call({ method: "ngs_erp.api.desk." + method, args, type });
+        const endpoint = method.includes(".") ? method : "ngs_erp.api.desk." + method;
+        const response = await frappe.call({ method: endpoint, args, type });
         return response.message;
     }
 
@@ -87,6 +88,7 @@ class NgsDesk {
 
     open(view) {
         this.view = view;
+        if (view === "modules" && this.shell.can_manage_aproch) this.loadAprochPolicy();
         this.render();
         if (!this.data) this.refresh();
     }
@@ -426,15 +428,15 @@ class NgsDesk {
         return section;
     }
 
-    settingsForm(method, args, onSaved) {
+    settingsForm(method, args, onSaved, label = __("Save Changes"), savedMessage = __("NGS settings saved")) {
         const controls = ngsElement("div", "ngs-controls");
-        const button = ngsButton(__("Save Changes"), async () => {
+        const button = ngsButton(label, async () => {
             button.disabled = true;
             try {
                 onSaved(await this.call(method, args(), "POST"));
                 this.data = null;
                 this.render();
-                frappe.show_alert({message: __("NGS settings saved"), indicator: "green"});
+                frappe.show_alert({message: savedMessage, indicator: "green"});
             } catch {
                 frappe.show_alert({message: __("Could not save NGS settings"), indicator: "red"});
             } finally {
@@ -455,6 +457,10 @@ class NgsDesk {
 
     modules(parent) {
         if (!this.shell.can_manage) return;
+        if (this.shell.can_manage_aproch) {
+            this.heading(parent, __("Module Management"));
+            this.aprochModules(parent);
+        }
         const state = this.shell.entitlements;
         if (!state.organisation) {
             this.navigationSettings(parent);
@@ -465,7 +471,8 @@ class NgsDesk {
         const controls = state.locked ? null : this.settingsForm("save_entitlements",
             () => ({modules: Object.fromEntries([...inputs].map(([key, input]) => [key, input.checked]))}),
             result => { this.shell.entitlements = result; frappe.ui.toolbar.clear_cache?.(); });
-        this.heading(parent, __("Module Management"), description, controls);
+        this.heading(parent, this.shell.can_manage_aproch ? __("This NGS site") : __("Module Management"),
+            description, controls);
         const status = [__("Organisation: {0}", [state.organisation_name || state.organisation])];
         if (!state.active) status.push(__("Inactive: every switchable module is blocked"));
         if (state.locked) status.push(__("Handed over: entitlements are locked"));
@@ -491,6 +498,60 @@ class NgsDesk {
         parent.append(grid);
     }
 
+    async loadAprochPolicy() {
+        if (this.aprochLoading) return;
+        this.aprochLoading = true;
+        this.aprochPolicy = null;
+        this.render();
+        try {
+            this.aprochPolicy = await this.call("ngs_erp.api.aproch_modules.get_policy");
+        } catch {
+            this.aprochPolicy = null;
+        } finally {
+            this.aprochLoading = false;
+            this.render();
+        }
+    }
+
+    aprochModules(parent) {
+        const section = this.panel(__("Aproch ERP modules"));
+        parent.append(section);
+        if (this.aprochLoading) {
+            section.append(ngsElement("p", "ngs-empty", __("Checking Aproch ERP…")));
+            return;
+        }
+        if (!this.aprochPolicy) {
+            section.append(ngsElement("p", "ngs-empty", __("Aproch ERP module status is unavailable.")),
+                ngsButton(__("Refresh Aproch status"), () => this.loadAprochPolicy(), "refresh-cw"));
+            return;
+        }
+        const modules = this.aprochPolicy.modules;
+        const configurable = new Set(this.aprochPolicy.configurable);
+        const inputs = new Map();
+        section.firstChild.append(this.settingsForm("ngs_erp.api.aproch_modules.save_policy",
+            () => ({modules: Object.fromEntries([...inputs]
+                .filter(([name, input]) => input.checked !== modules[name])
+                .map(([name, input]) => [name, input.checked]))}),
+            result => { this.aprochPolicy = result; },
+            __("Apply to Aproch"), __("Aproch ERP confirmed the module policy")));
+        for (const [name, enabled] of Object.entries(modules)) {
+            const row = ngsElement("div", "ngs-feature-row");
+            const controls = ngsElement("div", "ngs-module-footer");
+            const badge = ngsElement("span", "ngs-pill", enabled ? __("Enabled") : __("Disabled"));
+            controls.append(badge);
+            if (configurable.has(name)) {
+                const toggle = this.toggle(__("Enable {0} for Aproch", [name]), enabled);
+                toggle.addEventListener("change", () => {
+                    badge.textContent = toggle.checked ? __("Enabled") : __("Disabled");
+                });
+                inputs.set(name, toggle);
+                controls.append(toggle);
+            }
+            row.append(ngsIcon("layout-grid", "ngs-badge sky"), ngsElement("strong", "", __(name)), controls);
+            section.append(row);
+        }
+    }
+
     navigationSettings(parent) {
         const inputs = new Map();
         const controls = this.settingsForm("save_navigation", () => {
@@ -501,7 +562,7 @@ class NgsDesk {
             }
             return {hidden: [...hidden]};
         }, result => { this.shell.settings = result; });
-        this.heading(parent, __("Module Management"),
+        this.heading(parent, this.shell.can_manage_aproch ? __("NGS Desk navigation") : __("Module Management"),
             __("Choose the modules shown in NGS navigation. Use ERPNext roles to control record access."), controls);
         const grid = ngsElement("div", "ngs-module-grid");
         for (const module of this.shell.modules) {
